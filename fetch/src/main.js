@@ -1,5 +1,7 @@
 import { loadJson } from './utils/fetch';
+import { cloneTemplate, getNode, delegateOn } from './utils/dom';
 
+const planetsUrl = {};
 
 function hideLoader() {
   document.querySelector('#fetch-loader').setAttribute('hidden', true);
@@ -7,6 +9,18 @@ function hideLoader() {
 
 function loadMovies() {
    return loadJson('https://swapi.dev/api/films/');
+}
+
+function makeDomMovies(movies) {
+  // toSorted ...
+  for (const movie of movies) {
+    const tmplMovie = cloneTemplate('#movie-template');
+    const title = movie.title;
+    planetsUrl[movie.episode_id] = movie.planets;
+    getNode('.movie-name', tmplMovie).textContent = title;
+    getNode('.btn-planets', tmplMovie).dataset.id = movie.episode_id;
+    getNode('#movies').append(tmplMovie);
+  }
 }
 
 // fetch('https://chabloz.eu/sw/data.php?id=18')
@@ -27,4 +41,9 @@ function loadMovies() {
 
 const movies = await loadMovies();
 hideLoader();
-console.log(movies);
+makeDomMovies(movies.results);
+
+delegateOn('#movies', '.btn-planets', 'click', (btn) => {
+  console.log(btn.dataset.id);
+  console.log(planetsUrl);
+});
