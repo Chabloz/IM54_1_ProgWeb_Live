@@ -1,5 +1,11 @@
-import { loadJson } from './utils/fetch';
-import { cloneTemplate, getNode, delegateOn } from './utils/dom';
+import { loadJson, loadJsonUrls } from './utils/fetch';
+import { postJson } from './utils/fetchPost';
+import { cloneTemplate, getNode, delegateOn, getNodes } from './utils/dom';
+
+const data = await postJson('https://poll.onivers.com/api/polls/1/vote', {
+  clientId: "e2a94150-9fe5-4cae-a76b-ea93a0eb282f",
+  optionId: 1
+});
 
 const planetsUrl = {};
 
@@ -23,27 +29,39 @@ function makeDomMovies(movies) {
   }
 }
 
-// fetch('https://chabloz.eu/sw/data.php?id=18')
-//   // .then(response => { return response.json(); })
-//   .then(response => response.json()) // shortcut
-//   .then(clients => {
-//     console.log(clients);
-//   });
-// console.log('test');
+function makeDomPlanets(planets, movieDom) {
+  const planetsDom = [];
+  for (const planet of planets) {
+    const tmpl = cloneTemplate('#planet-template');
+    getNode('.planet-name', tmpl).textContent = planet.name;
+    getNode('.planet-climate', tmpl).textContent = planet.climate;
+    getNode('.planet-diameter', tmpl).textContent = planet.diameter;
+    planetsDom.push(tmpl);
+  }
+  getNode('.planets', movieDom).replaceChildren(...planetsDom);
+}
 
-// async function searchClient(id) {
-//   return loadJson('https://chabloz.eu/sw/data.php?id=' + id);
-// }
+function togglePlanets(movieDom) {
+  const planetsDom = getNode('.planets', movieDom);
+  planetsDom.hidden = !planetsDom.hidden;
+}
 
-// searchClient(17).then(client => console.log(client));
-// searchClient(18).then(client => console.log(client));
-// console.log('test');
+delegateOn('#movies', '.btn-planets', 'click', async (btn) => {
+  const id = btn.dataset.id;
+  const urls = planetsUrl[id];
+  const movieDom = btn.closest('.movie');
+
+  if (getNodes('.planet', movieDom).length > 0) {
+    return togglePlanets(movieDom);
+  }
+
+  const planets = await loadJsonUrls(urls);
+
+  makeDomPlanets(planets, movieDom);
+});
 
 const movies = await loadMovies();
 hideLoader();
 makeDomMovies(movies.results);
 
-delegateOn('#movies', '.btn-planets', 'click', (btn) => {
-  console.log(btn.dataset.id);
-  console.log(planetsUrl);
-});
+
